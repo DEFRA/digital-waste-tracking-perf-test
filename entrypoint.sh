@@ -128,6 +128,8 @@ for jmx_file in $jmx_files; do
     -JclientSecret=${COGNITO_CLIENT_SECRET:-} \
     -JauthBaseUrl=${COGNITO_OAUTH_BASE_URL:-} \
     -JcdpApiKey=${CDP_API_KEY:-} \
+    -JwebhookSigningSecret=${GOVPAY_WEBHOOK_SIGNING_SECRET:-} \
+    -JpaymentReferenceCsvFile=${PAYMENT_REFERENCE_CSV_FILE:-} \
     -Jdebug=${DEBUG:-false} \
     -Jresultcollector.action_if_file_exists=APPEND \
     -Jjmeter.save.saveservice.response_data=true \
