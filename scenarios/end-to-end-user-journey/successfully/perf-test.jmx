@@ -48,7 +48,19 @@
         <stringProp name="shareMode">shareMode.all</stringProp>
       </CSVDataSet>
       <hashTree/>
-      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Unified Login + Upload/Get Org Journey">
+      <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV Data Set Config - Payment references" enabled="true">
+        <stringProp name="filename">${__P(paymentReferenceCsvFile,paymentReference.csv)}</stringProp>
+        <stringProp name="fileEncoding"></stringProp>
+        <stringProp name="variableNames">paymentId,organisationId,paymentReference</stringProp>
+        <boolProp name="ignoreFirstLine">true</boolProp>
+        <stringProp name="delimiter">,</stringProp>
+        <boolProp name="quotedData">false</boolProp>
+        <boolProp name="recycle">true</boolProp>
+        <boolProp name="stopThread">false</boolProp>
+        <stringProp name="shareMode">shareMode.all</stringProp>
+      </CSVDataSet>
+      <hashTree/>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Unified Login + Upload/Get Org Journey" enabled="true">
         <intProp name="ThreadGroup.num_threads">1000</intProp>
         <intProp name="ThreadGroup.ramp_time">300</intProp>
         <longProp name="ThreadGroup.duration">1200</longProp>
@@ -1100,50 +1112,227 @@ if (actual != expected) {
           </hashTree>
           <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="true" enabled="true"/>
           <hashTree>
-            <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager" enabled="true">
-              <collectionProp name="HeaderManager.headers">
-                <elementProp name="" elementType="Header">
-                  <stringProp name="Header.name">content-type</stringProp>
-                  <stringProp name="Header.value">application/json</stringProp>
-                </elementProp>
-                <elementProp name="" elementType="Header">
-                  <stringProp name="Header.name">x-api-key</stringProp>
-                  <stringProp name="Header.value">${__P(cdpApiKey)}</stringProp>
-                </elementProp>
-                <elementProp name="" elementType="Header">
-                  <stringProp name="Header.name">authorization</stringProp>
-                  <stringProp name="Header.value">Basic ${__P(backendBasicAuthHeader)}</stringProp>
-                </elementProp>
-              </collectionProp>
-            </HeaderManager>
+            <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Set direct API route by thread (90% apiCodes / 10% none)" enabled="true">
+              <stringProp name="cacheKey">true</stringProp>
+              <stringProp name="filename"></stringProp>
+              <stringProp name="parameters"></stringProp>
+              <stringProp name="script">// Among direct API users only (threadNum % 10 &lt; 9): 90% GET apiCodes, 10% no request
+int threadNum = ctx.getThreadNum()
+int directIndex = threadNum / 10
+int routeIndex = ((directIndex % 10) &lt; 9) ? 0 : 1
+vars.put(&apos;direct_api_route_index&apos;, String.valueOf(routeIndex))
+vars.put(&apos;direct_api_route&apos;, routeIndex == 0 ? &apos;api_codes&apos; : &apos;none&apos;)
+</stringProp>
+              <stringProp name="scriptLanguage">groovy</stringProp>
+            </JSR223Sampler>
             <hashTree/>
-            <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /organisation/apiCode" enabled="true">
-              <stringProp name="HTTPSampler.domain">${backend_service_endpoint}</stringProp>
-              <stringProp name="HTTPSampler.protocol">https</stringProp>
-              <stringProp name="HTTPSampler.path">${__groovy(((props.get('cdpApiKey') ?: '').trim()) ? "/waste-organisation-backend/organisation/" + vars.get('code') : "/organisation/" + vars.get('code'))}</stringProp>
-              <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
-              <stringProp name="HTTPSampler.method">GET</stringProp>
-              <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
-              <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
-              <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
-                <collectionProp name="Arguments.arguments"/>
-              </elementProp>
-            </HTTPSamplerProxy>
+            <SwitchController guiclass="SwitchControllerGui" testclass="SwitchController" testname="Switch Direct API Route (90% GET apiCodes / 10% service charge callback)">
+              <stringProp name="SwitchController.value">${direct_api_route_index}</stringProp>
+            </SwitchController>
             <hashTree>
-              <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Assert exact status 200" enabled="true">
-                <stringProp name="scriptLanguage">groovy</stringProp>
-                <stringProp name="parameters"></stringProp>
-                <stringProp name="filename"></stringProp>
-                <stringProp name="cacheKey">true</stringProp>
-                <stringProp name="script">def expected = &apos;200&apos;
+              <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="Case 0 - GET apiCodes" enabled="true"/>
+              <hashTree>
+                <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET /organisation/apiCode" enabled="true">
+                  <stringProp name="HTTPSampler.domain">${backend_service_endpoint}</stringProp>
+                  <stringProp name="HTTPSampler.protocol">https</stringProp>
+                  <stringProp name="HTTPSampler.path">${__groovy(((props.get(&apos;cdpApiKey&apos;) ?: &apos;&apos;).trim()) ? &quot;/waste-organisation-backend/organisation/&quot; + vars.get(&apos;code&apos;) : &quot;/organisation/&quot; + vars.get(&apos;code&apos;))}</stringProp>
+                  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+                  <stringProp name="HTTPSampler.method">GET</stringProp>
+                  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+                  <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+                  <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
+                    <collectionProp name="Arguments.arguments"/>
+                  </elementProp>
+                </HTTPSamplerProxy>
+                <hashTree>
+                  <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="HTTP Header Manager" enabled="true">
+                    <collectionProp name="HeaderManager.headers">
+                      <elementProp name="" elementType="Header">
+                        <stringProp name="Header.name">content-type</stringProp>
+                        <stringProp name="Header.value">application/json</stringProp>
+                      </elementProp>
+                      <elementProp name="" elementType="Header">
+                        <stringProp name="Header.name">x-api-key</stringProp>
+                        <stringProp name="Header.value">${__P(cdpApiKey)}</stringProp>
+                      </elementProp>
+                      <elementProp name="" elementType="Header">
+                        <stringProp name="Header.name">authorization</stringProp>
+                        <stringProp name="Header.value">Basic ${__P(backendBasicAuthHeader)}</stringProp>
+                      </elementProp>
+                    </collectionProp>
+                  </HeaderManager>
+                  <hashTree/>
+                  <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Assert exact status 200" enabled="true">
+                    <stringProp name="scriptLanguage">groovy</stringProp>
+                    <stringProp name="parameters"></stringProp>
+                    <stringProp name="filename"></stringProp>
+                    <stringProp name="cacheKey">true</stringProp>
+                    <stringProp name="script">def expected = &apos;200&apos;
 def actual = prev.getResponseCode() ?: &apos;&apos;
 if (actual != expected) {
   AssertionResult.setFailure(true)
   AssertionResult.setFailureMessage(&apos;Expected status &apos; + expected + &apos;, got: &apos; + actual)
 }
 </stringProp>
-              </JSR223Assertion>
-              <hashTree/>
+                  </JSR223Assertion>
+                  <hashTree/>
+                </hashTree>
+              </hashTree>
+              <GenericController guiclass="LogicControllerGui" testclass="GenericController" testname="Case 1 - POST service-charge-callback"/>
+              <hashTree>
+                <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Generate service-charge webhook payload">
+                  <stringProp name="cacheKey">true</stringProp>
+                  <stringProp name="filename"></stringProp>
+                  <stringProp name="parameters"></stringProp>
+                  <stringProp name="script">import groovy.json.JsonOutput&#xd;
+import java.util.UUID&#xd;
+import javax.crypto.Mac&#xd;
+import javax.crypto.spec.SecretKeySpec&#xd;
+&#xd;
+def paymentId = vars.get(&apos;paymentId&apos;)&#xd;
+def organisationId = vars.get(&apos;organisationId&apos;)&#xd;
+def paymentReference = vars.get(&apos;paymentReference&apos;)&#xd;
+def baseUrl = &apos;https://&apos; + (vars.get(&apos;frontend_host&apos;) ?: &apos;&apos;)&#xd;
+&#xd;
+def webhookSigningSecret = props.get(&apos;webhookSigningSecret&apos;) ?: &apos;&apos;&#xd;
+&#xd;
+def billingAddress = new LinkedHashMap([&#xd;
+    city       : &apos;London&apos;,&#xd;
+    line1      : &apos;69&apos;,&#xd;
+    line2      : &apos;&apos;,&#xd;
+    country    : &apos;GB&apos;,&#xd;
+    postcode   : &apos;sl38dp&apos;&#xd;
+])&#xd;
+&#xd;
+def cardDetails = new LinkedHashMap([&#xd;
+    card_type                 : &apos;credit&apos;,&#xd;
+    card_brand                : &apos;Visa&apos;,&#xd;
+    expiry_date               : &apos;12/27&apos;,&#xd;
+    billing_address           : billingAddress,&#xd;
+    cardholder_name           : &apos;Ptest&apos;,&#xd;
+    last_digits_card_number   : &apos;1111&apos;,&#xd;
+    first_digits_card_number  : &apos;444433&apos;&#xd;
+])&#xd;
+&#xd;
+def metadata = new LinkedHashMap([&#xd;
+    organisationId      : organisationId,&#xd;
+    organisationName    : &apos;test org&apos;,&#xd;
+    servicePeriod       : &apos;2028-01-31T00:00:00.000Z&apos;,&#xd;
+    servicePeriodStart  : &apos;2027-01-31T00:00:00.000Z&apos;&#xd;
+])&#xd;
+&#xd;
+def state = new LinkedHashMap([&#xd;
+    status  : &apos;success&apos;,&#xd;
+    finished: true&#xd;
+])&#xd;
+&#xd;
+def refundSummary = new LinkedHashMap([&#xd;
+    status           : &apos;available&apos;,&#xd;
+    amount_available : 2600,&#xd;
+    amount_submitted : 0&#xd;
+])&#xd;
+&#xd;
+def settlementSummary = new LinkedHashMap([&#xd;
+    captured_date         : &apos;2026-07-15&apos;,&#xd;
+    capture_submit_time   : &apos;2026-07-15T10:36:40.939Z&apos;&#xd;
+])&#xd;
+&#xd;
+def threeDSecure = new LinkedHashMap([required: false])&#xd;
+&#xd;
+def authorisationSummary = new LinkedHashMap([&#xd;
+    three_d_secure: threeDSecure&#xd;
+])&#xd;
+&#xd;
+def resource = new LinkedHashMap([&#xd;
+    moto                  : false,&#xd;
+    email                 : &apos;ptest@test.com&apos;,&#xd;
+    state                 : state,&#xd;
+    amount                : 2600,&#xd;
+    language              : &apos;en&apos;,&#xd;
+    metadata              : metadata,&#xd;
+    reference             : paymentReference,&#xd;
+    payment_id            : paymentId,&#xd;
+    return_url            : baseUrl + &apos;/payment-details&apos;,&#xd;
+    description           : &apos;Annual report receipt of waste service charge&apos;,&#xd;
+    card_details          : cardDetails,&#xd;
+    created_date          : &apos;2026-07-15T10:36:25.636Z&apos;,&#xd;
+    refund_summary        : refundSummary,&#xd;
+    delayed_capture       : false,&#xd;
+    payment_provider      : &apos;sandbox&apos;,&#xd;
+    settlement_summary    : settlementSummary,&#xd;
+    authorisation_summary : authorisationSummary&#xd;
+])&#xd;
+&#xd;
+def webhookMessageBody = new LinkedHashMap([&#xd;
+    webhook_message_id: UUID.randomUUID().toString(),&#xd;
+    created_date      : &apos;2026-07-15T10:37:56.771Z&apos;,&#xd;
+    resource_id       : paymentId,&#xd;
+    api_version       : 1,&#xd;
+    resource_type     : &apos;PAYMENT&apos;,&#xd;
+    event_type        : &apos;card_payment_succeeded&apos;,&#xd;
+    resource          : resource&#xd;
+])
+&#xd;
+def webhookMessageBodyJson = JsonOutput.toJson(webhookMessageBody)&#xd;
+&#xd;
+def mac = Mac.getInstance(&apos;HmacSHA256&apos;)&#xd;
+mac.init(new SecretKeySpec(webhookSigningSecret.getBytes(&apos;UTF-8&apos;), &apos;HmacSHA256&apos;))&#xd;
+def hmac = mac.doFinal(webhookMessageBodyJson.getBytes(&apos;UTF-8&apos;)).encodeHex().toString()&#xd;
+&#xd;
+vars.put(&apos;serviceChargeCallbackPayload&apos;, webhookMessageBodyJson)&#xd;
+vars.put(&apos;webhook_hmac&apos;, hmac)&#xd;
+</stringProp>
+                  <stringProp name="scriptLanguage">groovy</stringProp>
+                </JSR223Sampler>
+                <hashTree/>
+                <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="POST /service-charge-callback">
+                  <stringProp name="HTTPSampler.domain">${frontend_host}</stringProp>
+                  <stringProp name="HTTPSampler.protocol">https</stringProp>
+                  <stringProp name="HTTPSampler.path">/service-charge-callback</stringProp>
+                  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+                  <stringProp name="HTTPSampler.method">POST</stringProp>
+                  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+                  <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+                  <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+                    <collectionProp name="Arguments.arguments">
+                      <elementProp name="" elementType="HTTPArgument">
+                        <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                        <stringProp name="Argument.value">${serviceChargeCallbackPayload}</stringProp>
+                        <stringProp name="Argument.metadata">=</stringProp>
+                      </elementProp>
+                    </collectionProp>
+                  </elementProp>
+                </HTTPSamplerProxy>
+                <hashTree>
+                  <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Service-charge callback headers">
+                    <collectionProp name="HeaderManager.headers">
+                      <elementProp name="" elementType="Header">
+                        <stringProp name="Header.name">Content-Type</stringProp>
+                        <stringProp name="Header.value">application/json</stringProp>
+                      </elementProp>
+                      <elementProp name="" elementType="Header">
+                        <stringProp name="Header.name">Pay-Signature</stringProp>
+                        <stringProp name="Header.value">${webhook_hmac}</stringProp>
+                      </elementProp>
+                    </collectionProp>
+                  </HeaderManager>
+                  <hashTree/>
+                  <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Assert exact status 200">
+                    <stringProp name="scriptLanguage">groovy</stringProp>
+                    <stringProp name="parameters"></stringProp>
+                    <stringProp name="filename"></stringProp>
+                    <stringProp name="cacheKey">true</stringProp>
+                    <stringProp name="script">def expected = &apos;200&apos;
+def actual = prev.getResponseCode() ?: &apos;&apos;
+if (actual != expected) {
+  AssertionResult.setFailure(true)
+  AssertionResult.setFailureMessage(&apos;Expected status &apos; + expected + &apos;, got: &apos; + actual)
+}
+</stringProp>
+                  </JSR223Assertion>
+                  <hashTree/>
+                </hashTree>
+              </hashTree>
             </hashTree>
           </hashTree>
         </hashTree>
