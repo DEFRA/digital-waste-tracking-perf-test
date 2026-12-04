@@ -20,6 +20,7 @@ check_variable "$ENVIRONMENT" "ENVIRONMENT"
 check_variable "$CI" "CI"
 check_variable "$API_CODE" "API_CODE"
 check_variable "$SERVICE_AUTH_WASTE_ORGANISATION_BACKEND" "SERVICE_AUTH_WASTE_ORGANISATION_BACKEND"
+check_variable "$GOVPAY_WEBHOOK_SIGNING_SECRET" "GOVPAY_WEBHOOK_SIGNING_SECRET"
 
 # Log the run_id and environment if CI is true
 if [ "$CI" = "true" ]; then
